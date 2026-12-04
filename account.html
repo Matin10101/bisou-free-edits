@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Create an account or sign in to Bisoù Free Edits.">
+<title>Account · Bisoù Free Edits</title>
+<style>
+:root{color-scheme:dark;--bg:#090b13;--pink:#ff6bb5;--blue:#8c9bff;--muted:#aeb4c8}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:Inter,system-ui,Arial,sans-serif;background:radial-gradient(ellipse at 15% 0%,#252044,transparent 42%),var(--bg);color:#f7f7fb}
+a{color:inherit;text-decoration:none}.top{padding:22px max(6vw,20px);border-bottom:1px solid #ffffff18}.logo{font-weight:900;font-size:1.2rem}.logo span{color:var(--pink)}
+main{width:min(480px,calc(100% - 32px));margin:55px auto}.panel{background:linear-gradient(145deg,#1a2033,#111522);border:1px solid #ffffff20;border-radius:22px;padding:26px;box-shadow:0 20px 70px #0005}
+h1{margin:0 0 8px;font-size:2rem;letter-spacing:-.04em}.sub{color:var(--muted);line-height:1.55;margin:0 0 22px}
+.tabs{display:flex;gap:8px;margin-bottom:20px}.tab{flex:1;border:1px solid #ffffff22;border-radius:11px;padding:11px;background:#ffffff0b;color:white;font-weight:700;cursor:pointer}.tab.active{background:linear-gradient(100deg,var(--pink),#a18bff);color:#11111b;border:0}
+label{display:block;font-size:.9rem;font-weight:650;margin:14px 0 7px}input{width:100%;padding:13px;border-radius:11px;border:1px solid #ffffff25;background:#090d18;color:white;font:inherit}
+.primary,.secondary{width:100%;padding:13px;border-radius:12px;font:inherit;font-weight:800;cursor:pointer;margin-top:18px}.primary{border:0;background:linear-gradient(100deg,var(--pink),#a18bff);color:#11111b}.secondary{border:1px solid #ffffff25;background:#ffffff0c;color:white}
+.msg{min-height:24px;color:#ffd6e9;font-size:.9rem;line-height:1.5;margin-top:12px}.hint{font-size:.82rem;color:var(--muted);line-height:1.55;margin-top:18px}.divider{height:1px;background:#ffffff18;margin:22px 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header class="top"><a class="logo" href="/">Bisoù <span>Free Edits</span></a></header>
+<main><section class="panel">
+<h1>Your account</h1><p class="sub">Sign in or create an account to use Bisoù Free Edits.</p>
+<div id="forms">
+<div class="tabs"><button class="tab active" id="loginTab" type="button">Sign in</button><button class="tab" id="signupTab" type="button">Sign up</button></div>
+<form id="loginForm">
+<label for="loginEmail">Email address</label><input id="loginEmail" type="email" autocomplete="email" required>
+<label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" required>
+<button class="primary" type="submit">Sign in</button>
+</form>
+<form id="signupForm" hidden>
+<label for="fullName">Name (optional)</label><input id="fullName" type="text" autocomplete="name">
+<label for="signupEmail">Email address</label><input id="signupEmail" type="email" autocomplete="email" required>
+<label for="signupPassword">Create a password</label><input id="signupPassword" type="password" autocomplete="new-password" minlength="8" required>
+<button class="primary" type="submit">Create account</button>
+</form>
+<p class="msg" id="message" role="status" aria-live="polite"></p>
+</div>
+<div id="signedIn" hidden>
+<p class="sub" id="welcome"></p>
+<button class="secondary" id="logout" type="button">Sign out</button>
+<div class="divider"></div>
+<h2 style="font-size:1.1rem">Connect TikTok</h2>
+<p class="sub">TikTok connection is not enabled yet. The secure OAuth callback and TikTok app credentials must be configured before this button can be activated.</p>
+<button class="secondary" type="button" disabled style="opacity:.55;cursor:not-allowed">Connect TikTok — setup pending</button>
+</div>
+<p class="hint">Accounts are handled by Netlify Identity. The site owner must enable Identity in the Netlify project settings before sign-up and sign-in can work. Never enter your TikTok password on this website.</p>
+</section></main>
+<script type="module">
+import { signup, login, logout, getUser, handleAuthCallback } from "https://esm.sh/@netlify/identity";
+const $ = id => document.getElementById(id);
+const message = text => { $("message").textContent = text || ""; };
+function setMode(mode){
+  const isLogin = mode === "login";
+  $("loginForm").hidden = !isLogin; $("signupForm").hidden = isLogin;
+  $("loginTab").classList.toggle("active",isLogin); $("signupTab").classList.toggle("active",!isLogin);
+  message("");
+}
+function showUser(user){
+  $("forms").hidden = !!user; $("signedIn").hidden = !user;
+  if(user) $("welcome").textContent = "Signed in as " + (user.email || "your account") + ".";
+}
+$("loginTab").addEventListener("click",()=>setMode("login"));
+$("signupTab").addEventListener("click",()=>setMode("signup"));
+$("loginForm").addEventListener("submit",async e=>{
+  e.preventDefault(); message("Signing in…");
+  try { await login($("loginEmail").value.trim(),$("loginPassword").value); showUser(await getUser()); message(""); }
+  catch(err){ message(err?.message || "Sign in failed. Check your details and try again."); }
+});
+$("signupForm").addEventListener("submit",async e=>{
+  e.preventDefault(); message("Creating your account…");
+  try {
+    await signup($("signupEmail").value.trim(),$("signupPassword").value,{full_name:$("fullName").value.trim()});
+    message("Account created. Check your email if confirmation is required, then sign in.");
+    setMode("login"); $("loginEmail").value=$("signupEmail").value.trim();
+  } catch(err){ message(err?.message || "Sign-up failed. Please try again."); }
+});
+$("logout").addEventListener("click",async()=>{try{await logout();showUser(null);setMode("login");}catch(err){message(err?.message||"Could not sign out.");}});
+try { await handleAuthCallback(); showUser(await getUser()); }
+catch(err){ message(err?.message || "Account setup is not available yet. The site owner may need to enable Netlify Identity."); }
+</script>
+</body></html>

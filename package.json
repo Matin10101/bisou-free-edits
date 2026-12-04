@@ -1,0 +1,8 @@
+{
+  "name": "bisou-free-edits",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@netlify/database": "latest"
+  }
+}
